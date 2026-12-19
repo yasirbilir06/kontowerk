@@ -210,7 +210,7 @@ The application starts on `http://localhost:8080` with in-memory persistence; no
 | Profile | Activate with | Persistence |
 |---|---|---|
 | default | nothing | In memory. DataSource, JPA and Flyway are not started. Data is lost on restart. |
-| `postgres` | `SPRING_PROFILES_ACTIVE=postgres` | Starts DataSource, Flyway (`db/migration`) and JPA with `ddl-auto=validate` |
+| `postgres` | `SPRING_PROFILES_ACTIVE=postgres` | PostgreSQL. Flyway (`db/migration`) creates the schema, JPA validates it (`ddl-auto=validate`); accounts are stored by the JPA adapter and account numbers come from the PostgreSQL sequence `account_number_serial_seq`. |
 
 The `postgres` profile reads its connection settings from environment variables. No
 credentials are stored in the repository.
@@ -221,11 +221,10 @@ credentials are stored in the repository.
 | `KONTOWER_DB_USERNAME` | yes | none |
 | `KONTOWER_DB_PASSWORD` | yes | none |
 
-> **Migration status:** the PostgreSQL migration is in progress. The `postgres` profile starts
-> the database infrastructure and runs the Flyway migrations, but accounts are still stored by
-> the in-memory adapter. The migrations have not yet been validated against a real PostgreSQL
-> database; that, the JPA adapter and the database-backed account-number sequence are the next
-> steps.
+> **Migration status:** the `postgres` profile is fully database-backed and covered by
+> integration tests against a real PostgreSQL (Testcontainers). The default profile is still
+> in-memory. Use cases do not yet run in a single transaction; that is required before
+> deposits and withdrawals are added.
 
 ## Testing
 
@@ -243,8 +242,8 @@ The project has **152 automated tests** (JUnit 5, AssertJ, Spring MockMvc). They
 - [x] Deterministic account numbering and IBAN generation
 - [x] REST API with problem-detail error responses
 - [x] PostgreSQL, JPA and Flyway infrastructure with Flyway schema migrations
-- [ ] Validate the migrations against PostgreSQL with Testcontainers
-- [ ] JPA persistence adapter and database-backed account-number sequence
+- [x] Validate the migrations against PostgreSQL with Testcontainers
+- [x] JPA persistence adapter and database-backed account-number sequence
 - [ ] PostgreSQL as the default profile
 - [ ] Deposits and withdrawals with transactional use cases and optimistic locking
 - [ ] Customer module

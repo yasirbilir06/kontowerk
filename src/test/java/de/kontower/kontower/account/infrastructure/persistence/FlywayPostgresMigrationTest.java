@@ -2,25 +2,19 @@ package de.kontower.kontower.account.infrastructure.persistence;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import de.kontower.kontower.support.postgres.PostgresTestcontainersConfiguration;
+import de.kontower.kontower.support.postgres.PostgresIntegrationTest;
 import java.util.List;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
-import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.test.context.ActiveProfiles;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
  * Runs the real Flyway migrations from {@code db/migration} against PostgreSQL in Docker and
  * checks the resulting schema. Requires a running Docker daemon.
  */
-@SpringBootTest(webEnvironment = WebEnvironment.NONE)
-@ActiveProfiles("postgres")
-@Import(PostgresTestcontainersConfiguration.class)
+@PostgresIntegrationTest
 class FlywayPostgresMigrationTest {
 
     @Autowired

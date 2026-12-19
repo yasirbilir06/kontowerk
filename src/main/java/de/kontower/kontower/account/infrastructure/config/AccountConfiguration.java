@@ -11,10 +11,17 @@ import de.kontower.kontower.account.infrastructure.iban.KontoWerkIbanGenerator;
 import de.kontower.kontower.account.infrastructure.persistence.InMemoryAccountRepository;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Profile;
 
 /**
  * Spring wiring for the account module. Domain and application classes stay free of
  * Spring annotations; they are instantiated here.
+ * <p>
+ * The {@link AccountRepository} and the {@link AccountNumberSequence} depend on the profile: the
+ * in-memory implementations below are used unless the {@code postgres} profile is active, in
+ * which case {@code persistence.PostgresPersistenceConfiguration} provides the JPA adapter and
+ * the PostgreSQL sequence instead. The beans have the same names in both places, so the two
+ * variants can never exist together.
  */
 @Configuration(proxyBeanMethods = false)
 public class AccountConfiguration {
@@ -24,11 +31,13 @@ public class AccountConfiguration {
     static final String DEFAULT_BRANCH_CODE = "001";
 
     @Bean
+    @Profile("!postgres")
     AccountRepository accountRepository() {
         return new InMemoryAccountRepository();
     }
 
     @Bean
+    @Profile("!postgres")
     AccountNumberSequence accountNumberSequence() {
         return new InMemoryAccountNumberSequence();
     }

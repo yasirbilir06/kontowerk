@@ -9,13 +9,8 @@ import org.testcontainers.utility.DockerImageName;
 /**
  * Reusable test configuration that runs a real PostgreSQL server in Docker.
  *
- * <p>Import it into a Spring Boot test together with the {@code postgres} profile:
- *
- * <pre>{@code
- * @SpringBootTest
- * @ActiveProfiles("postgres")
- * @Import(PostgresTestcontainersConfiguration.class)
- * }</pre>
+ * <p>Test classes use it through {@link PostgresIntegrationTest}, which keeps their
+ * configuration identical so that they share one context and one container.
  *
  * <p>{@link ServiceConnection} makes Spring Boot use the container's dynamically assigned JDBC
  * URL, username and password for the DataSource and Flyway, so no database credentials are
