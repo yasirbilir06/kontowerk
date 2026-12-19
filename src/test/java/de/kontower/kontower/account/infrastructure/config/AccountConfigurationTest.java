@@ -10,11 +10,16 @@ import de.kontower.kontower.account.domain.Account;
 import de.kontower.kontower.account.infrastructure.iban.AccountNumberSequence;
 import de.kontower.kontower.account.infrastructure.iban.KontoWerkIbanGenerator;
 import de.kontower.kontower.account.infrastructure.persistence.InMemoryAccountRepository;
+import de.kontower.kontower.account.infrastructure.persistence.JpaAccountRepositoryAdapter;
+import jakarta.persistence.EntityManagerFactory;
 import java.util.UUID;
+import javax.sql.DataSource;
+import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationContext;
+import org.springframework.data.repository.Repository;
 
 @SpringBootTest
 class AccountConfigurationTest {
@@ -38,6 +43,16 @@ class AccountConfigurationTest {
     void usesKontoWerkGeneratorAndInMemoryRepository() {
         assertThat(context.getBean(IbanGenerator.class)).isInstanceOf(KontoWerkIbanGenerator.class);
         assertThat(context.getBean(AccountRepository.class)).isInstanceOf(InMemoryAccountRepository.class);
+    }
+
+    @Test
+    void defaultProfileStartsNoDatabaseInfrastructure() {
+        assertThat(context.getEnvironment().getActiveProfiles()).isEmpty();
+        assertThat(context.getBeansOfType(JpaAccountRepositoryAdapter.class)).isEmpty();
+        assertThat(context.getBeanNamesForType(DataSource.class)).isEmpty();
+        assertThat(context.getBeanNamesForType(Flyway.class)).isEmpty();
+        assertThat(context.getBeanNamesForType(EntityManagerFactory.class)).isEmpty();
+        assertThat(context.getBeanNamesForType(Repository.class)).isEmpty();
     }
 
     @Test

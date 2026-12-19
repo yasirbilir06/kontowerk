@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import de.kontower.kontower.account.domain.AccountStatus;
-import de.kontower.kontower.support.postgres.PostgresTestcontainersConfiguration;
+import de.kontower.kontower.support.postgres.PostgresIntegrationTest;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.OptimisticLockException;
@@ -13,11 +13,7 @@ import java.util.UUID;
 import java.util.function.Function;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
-import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.test.context.ActiveProfiles;
 
 /**
  * Checks the {@link AccountJpaEntity} mapping against the real Flyway schema on PostgreSQL.
@@ -25,10 +21,12 @@ import org.springframework.test.context.ActiveProfiles;
  * Starting this context already proves that Hibernate's {@code ddl-auto=validate} accepts the
  * mapping. The tests use plain {@link EntityManager}s, one per transaction, so that every read
  * really comes from the database and not from the persistence context.
+ * <p>
+ * The database is shared with the other PostgreSQL tests, including the REST API test whose
+ * accounts get IBANs from the KontoWerk generator (branch {@code 001}). The fixed IBANs here use
+ * branch {@code 999}, which the generator never produces, so they cannot collide.
  */
-@SpringBootTest(webEnvironment = WebEnvironment.NONE)
-@ActiveProfiles("postgres")
-@Import(PostgresTestcontainersConfiguration.class)
+@PostgresIntegrationTest
 class AccountJpaEntityPostgresTest {
 
     @Autowired
@@ -43,7 +41,7 @@ class AccountJpaEntityPostgresTest {
         UUID customerId = UUID.randomUUID();
 
         inTransaction(em -> {
-            em.persist(new AccountJpaEntity(id, customerId, "DE66100200300010000001",
+            em.persist(new AccountJpaEntity(id, customerId, "DE34100200309990000001",
                     new BigDecimal("12.50"), "EUR", AccountStatus.ACTIVE));
             return null;
         });
@@ -52,7 +50,7 @@ class AccountJpaEntityPostgresTest {
 
         assertThat(loaded.getId()).isEqualTo(id);
         assertThat(loaded.getCustomerId()).isEqualTo(customerId);
-        assertThat(loaded.getIban()).isEqualTo("DE66100200300010000001");
+        assertThat(loaded.getIban()).isEqualTo("DE34100200309990000001");
         assertThat(loaded.getBalanceAmount()).isEqualByComparingTo("12.50");
         assertThat(loaded.getBalanceAmount().scale()).isEqualTo(2);
         assertThat(loaded.getBalanceCurrency()).isEqualTo("EUR");
@@ -64,7 +62,7 @@ class AccountJpaEntityPostgresTest {
     void storesStatusByName() {
         UUID id = UUID.randomUUID();
         inTransaction(em -> {
-            em.persist(new AccountJpaEntity(id, UUID.randomUUID(), "DE39100200300010000002",
+            em.persist(new AccountJpaEntity(id, UUID.randomUUID(), "DE07100200309990000002",
                     BigDecimal.ZERO.setScale(2), "EUR", AccountStatus.FROZEN));
             return null;
         });

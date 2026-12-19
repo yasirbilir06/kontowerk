@@ -7,7 +7,7 @@ import de.kontower.kontower.account.domain.Account;
 import de.kontower.kontower.account.domain.AccountStatus;
 import de.kontower.kontower.account.domain.Iban;
 import de.kontower.kontower.account.domain.Money;
-import de.kontower.kontower.support.postgres.PostgresTestcontainersConfiguration;
+import de.kontower.kontower.support.postgres.PostgresIntegrationTest;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.util.Currency;
@@ -17,22 +17,17 @@ import java.util.concurrent.ThreadLocalRandom;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
-import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.test.context.ActiveProfiles;
 
 /**
  * Integration tests for {@link JpaAccountRepositoryAdapter} against PostgreSQL in Docker.
  * <p>
- * The adapter is not a Spring bean yet (wiring is a later step), so it is created here from
- * the real Spring Data repository. The database is shared with the other PostgreSQL test
- * classes, so every test uses fresh ids and IBANs.
+ * The adapter is created here directly from the real Spring Data repository, so these tests
+ * cover the adapter itself; its Spring wiring is tested in {@code AccountApiPostgresTest}.
+ * The database is shared with the other PostgreSQL test classes, so every test uses fresh
+ * ids and IBANs.
  */
-@SpringBootTest(webEnvironment = WebEnvironment.NONE)
-@ActiveProfiles("postgres")
-@Import(PostgresTestcontainersConfiguration.class)
+@PostgresIntegrationTest
 class JpaAccountRepositoryAdapterPostgresTest {
 
     private static final Currency EUR = Currency.getInstance("EUR");
