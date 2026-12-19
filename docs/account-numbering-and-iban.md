@@ -69,7 +69,7 @@ floating-point types are never used.
 |---|---|---|
 | Ask for a new IBAN | `IbanGenerator` (port) | application |
 | Validate an IBAN | `Iban` | domain |
-| Hand out unique serial numbers | `AccountNumberSequence`, `InMemoryAccountNumberSequence` | infrastructure |
+| Hand out unique serial numbers | `AccountNumberSequence`; `InMemoryAccountNumberSequence` (default profile), `JdbcAccountNumberSequence` (`postgres` profile) | infrastructure |
 | BLZ, branch code, account-number format and range | `BankNumberingPolicy` | infrastructure |
 | MOD-97 check digits | `GermanIbanCalculator` | infrastructure |
 | Combine the above | `KontoWerkIbanGenerator` (adapter) | infrastructure |
@@ -89,7 +89,7 @@ the same value and produce the same account number and IBAN. The in-memory seque
 account with an already assigned IBAN. These checks are a defensive layer, not the primary
 uniqueness mechanism.
 
-## Why a PostgreSQL sequence will replace the in-memory sequence
+## Why the `postgres` profile uses a PostgreSQL sequence
 
 The in-memory sequence guarantees uniqueness only **inside one running JVM**:
 
@@ -98,10 +98,14 @@ The in-memory sequence guarantees uniqueness only **inside one running JVM**:
 - several application instances each have their own counter, so they would hand out the
   same numbers.
 
-When persistence is added, allocation moves to the database (e.g. a PostgreSQL sequence via
-`nextval`, which is atomic, durable and shared by all instances), backed by a unique
-constraint on the IBAN column. Only the `AccountNumberSequence` implementation changes; the
-generator, the application layer and the domain stay as they are.
+With persistence, allocation therefore moves to the database: in the `postgres` profile,
+`JdbcAccountNumberSequence` calls `nextval('account_number_serial_seq')`, which is atomic,
+durable and shared by all instances, backed by the unique constraint on the IBAN column.
+Only the `AccountNumberSequence` implementation changes; the generator, the application layer
+and the domain stay as they are. `nextval` is not transactional, so a failed account opening
+leaves a gap in the numbers, which is acceptable. When the sequence reaches `9999999` it is
+exhausted (`NO CYCLE`) and `nextValue()` throws `IllegalStateException`. The default profile
+keeps the in-memory sequence.
 
 ## Why this is a simulation
 

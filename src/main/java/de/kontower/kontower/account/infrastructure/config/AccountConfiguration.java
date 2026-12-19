@@ -17,10 +17,11 @@ import org.springframework.context.annotation.Profile;
  * Spring wiring for the account module. Domain and application classes stay free of
  * Spring annotations; they are instantiated here.
  * <p>
- * The {@link AccountRepository} depends on the profile: the in-memory repository below is used
- * unless the {@code postgres} profile is active, in which case
- * {@code persistence.PostgresPersistenceConfiguration} provides the JPA adapter instead. Both
- * beans are named {@code accountRepository}, so they can never exist together.
+ * The {@link AccountRepository} and the {@link AccountNumberSequence} depend on the profile: the
+ * in-memory implementations below are used unless the {@code postgres} profile is active, in
+ * which case {@code persistence.PostgresPersistenceConfiguration} provides the JPA adapter and
+ * the PostgreSQL sequence instead. The beans have the same names in both places, so the two
+ * variants can never exist together.
  */
 @Configuration(proxyBeanMethods = false)
 public class AccountConfiguration {
@@ -36,6 +37,7 @@ public class AccountConfiguration {
     }
 
     @Bean
+    @Profile("!postgres")
     AccountNumberSequence accountNumberSequence() {
         return new InMemoryAccountNumberSequence();
     }

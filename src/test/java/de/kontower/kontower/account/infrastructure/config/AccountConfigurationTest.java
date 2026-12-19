@@ -8,6 +8,7 @@ import de.kontower.kontower.account.application.IbanGenerator;
 import de.kontower.kontower.account.application.OpenAccountService;
 import de.kontower.kontower.account.domain.Account;
 import de.kontower.kontower.account.infrastructure.iban.AccountNumberSequence;
+import de.kontower.kontower.account.infrastructure.iban.InMemoryAccountNumberSequence;
 import de.kontower.kontower.account.infrastructure.iban.KontoWerkIbanGenerator;
 import de.kontower.kontower.account.infrastructure.persistence.InMemoryAccountRepository;
 import de.kontower.kontower.account.infrastructure.persistence.JpaAccountRepositoryAdapter;
@@ -43,6 +44,7 @@ class AccountConfigurationTest {
     void usesKontoWerkGeneratorAndInMemoryRepository() {
         assertThat(context.getBean(IbanGenerator.class)).isInstanceOf(KontoWerkIbanGenerator.class);
         assertThat(context.getBean(AccountRepository.class)).isInstanceOf(InMemoryAccountRepository.class);
+        assertThat(context.getBean(AccountNumberSequence.class)).isInstanceOf(InMemoryAccountNumberSequence.class);
     }
 
     @Test
