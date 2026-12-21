@@ -21,7 +21,8 @@ class GetAccountServiceTest {
     private static final Iban IBAN = Iban.of("DE89370400440532013000");
 
     private final FakeAccountRepository repository = new FakeAccountRepository();
-    private final GetAccountService service = new GetAccountService(repository);
+    private final RecordingTransactionRunner transactions = new RecordingTransactionRunner();
+    private final GetAccountService service = new GetAccountService(repository, transactions);
 
     private static Account account() {
         return new Account(UUID.randomUUID(), UUID.randomUUID(), IBAN,
@@ -47,6 +48,19 @@ class GetAccountServiceTest {
     }
 
     @Test
+    void readsInOneReadOnlyTransaction() {
+        Account account = account();
+        repository.save(account);
+
+        service.getAccount(account.id());
+        assertThatThrownBy(() -> service.getAccount(UUID.randomUUID()))
+                .isInstanceOf(AccountNotFoundException.class);
+
+        assertThat(transactions.readOnlyTransactions).isEqualTo(2);
+        assertThat(transactions.readWriteTransactions).isZero();
+    }
+
+    @Test
     void rejectsNullAccountId() {
         assertThatThrownBy(() -> service.getAccount(null))
                 .isInstanceOf(NullPointerException.class)
@@ -55,7 +69,10 @@ class GetAccountServiceTest {
 
     @Test
     void rejectsMissingRepository() {
-        assertThatThrownBy(() -> new GetAccountService(null))
+        assertThatThrownBy(() -> new GetAccountService(repository, null))
+                .isInstanceOf(NullPointerException.class)
+                .hasMessageContaining("transactionRunner");
+        assertThatThrownBy(() -> new GetAccountService(null, transactions))
                 .isInstanceOf(NullPointerException.class)
                 .hasMessageContaining("accountRepository");
     }

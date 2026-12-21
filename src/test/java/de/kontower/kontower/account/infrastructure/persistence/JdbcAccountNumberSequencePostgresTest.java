@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import de.kontower.kontower.account.application.AccountRepository;
 import de.kontower.kontower.account.application.OpenAccountService;
+import de.kontower.kontower.account.application.TransactionRunner;
 import de.kontower.kontower.account.domain.Account;
 import de.kontower.kontower.account.infrastructure.iban.AccountNumberSequence;
 import de.kontower.kontower.account.infrastructure.iban.BankNumberingPolicy;
@@ -40,6 +41,9 @@ class JdbcAccountNumberSequencePostgresTest {
 
     @Autowired
     private AccountRepository accountRepository;
+
+    @Autowired
+    private TransactionRunner transactionRunner;
 
     @Test
     void postgresProfileUsesTheDatabaseSequence() {
@@ -142,7 +146,7 @@ class JdbcAccountNumberSequencePostgresTest {
     private OpenAccountService openAccountServiceWithFreshSequence() {
         KontoWerkIbanGenerator generator = new KontoWerkIbanGenerator(
                 new JdbcAccountNumberSequence(jdbc), new BankNumberingPolicy("10020030", "001"));
-        return new OpenAccountService(accountRepository, generator);
+        return new OpenAccountService(accountRepository, generator, transactionRunner);
     }
 
     private long currentValueOf(String sequence) {

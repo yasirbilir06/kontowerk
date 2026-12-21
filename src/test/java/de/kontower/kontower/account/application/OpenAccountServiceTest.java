@@ -25,10 +25,11 @@ class OpenAccountServiceTest {
 
     private static final UUID CUSTOMER_ID = UUID.randomUUID();
 
-    private final FakeAccountRepository repository = new FakeAccountRepository();
+    private final RecordingTransactionRunner transactions = new RecordingTransactionRunner();
+    private final FakeAccountRepository repository = new FakeAccountRepository(transactions);
 
     private OpenAccountService serviceGenerating(Iban... ibans) {
-        return new OpenAccountService(repository, new StubIbanGenerator(ibans));
+        return new OpenAccountService(repository, new StubIbanGenerator(ibans), transactions);
     }
 
     // --- successful opening ---
@@ -80,13 +81,44 @@ class OpenAccountServiceTest {
         assertThat(repository.saved).containsExactly(first, second);
     }
 
+    // --- transaction boundary ---
+
+    @Test
+    void runsTheWholeUseCaseInOneReadWriteTransaction() {
+        serviceGenerating(IBAN_A).openAccount(CUSTOMER_ID);
+
+        assertThat(transactions.readWriteTransactions).isEqualTo(1);
+        assertThat(transactions.readOnlyTransactions).isZero();
+        assertThat(repository.callsOutsideTransaction).isZero();
+        assertThat(transactions.isActive()).isFalse();
+    }
+
+    @Test
+    void ibanRetriesRunInsideTheSameTransaction() {
+        repository.assignedIbans.add(IBAN_A);
+
+        new OpenAccountService(repository, new StubIbanGenerator(IBAN_A, IBAN_B), transactions)
+                .openAccount(CUSTOMER_ID);
+
+        assertThat(transactions.readWriteTransactions).isEqualTo(1);
+        assertThat(repository.callsOutsideTransaction).isZero();
+    }
+
+    @Test
+    void nullCustomerIdIsRejectedBeforeAnyTransactionStarts() {
+        assertThatThrownBy(() -> serviceGenerating(IBAN_A).openAccount(null))
+                .isInstanceOf(NullPointerException.class);
+
+        assertThat(transactions.readWriteTransactions).isZero();
+    }
+
     // --- duplicate IBANs ---
 
     @Test
     void retriesWhenGeneratedIbanIsAlreadyAssigned() {
         repository.assignedIbans.add(IBAN_A);
         StubIbanGenerator generator = new StubIbanGenerator(IBAN_A, IBAN_B);
-        OpenAccountService service = new OpenAccountService(repository, generator);
+        OpenAccountService service = new OpenAccountService(repository, generator, transactions);
 
         Account account = service.openAccount(CUSTOMER_ID);
 
@@ -98,7 +130,7 @@ class OpenAccountServiceTest {
     void failsClearlyAfterMaxAttemptsWhenOnlyAssignedIbansAreGenerated() {
         repository.assignedIbans.add(IBAN_A);
         StubIbanGenerator generator = new StubIbanGenerator(IBAN_A);
-        OpenAccountService service = new OpenAccountService(repository, generator);
+        OpenAccountService service = new OpenAccountService(repository, generator, transactions);
 
         assertThatThrownBy(() -> service.openAccount(CUSTOMER_ID))
                 .isInstanceOf(IllegalStateException.class)
@@ -109,7 +141,7 @@ class OpenAccountServiceTest {
 
     @Test
     void rejectsNullIbanFromGenerator() {
-        OpenAccountService service = new OpenAccountService(repository, () -> null);
+        OpenAccountService service = new OpenAccountService(repository, () -> null, transactions);
 
         assertThatThrownBy(() -> service.openAccount(CUSTOMER_ID))
                 .isInstanceOf(NullPointerException.class)
@@ -122,7 +154,7 @@ class OpenAccountServiceTest {
     @Test
     void rejectsNullCustomerId() {
         StubIbanGenerator generator = new StubIbanGenerator(IBAN_A);
-        OpenAccountService service = new OpenAccountService(repository, generator);
+        OpenAccountService service = new OpenAccountService(repository, generator, transactions);
 
         assertThatThrownBy(() -> service.openAccount(null))
                 .isInstanceOf(NullPointerException.class)
@@ -133,12 +165,15 @@ class OpenAccountServiceTest {
 
     @Test
     void rejectsMissingDependencies() {
-        assertThatThrownBy(() -> new OpenAccountService(null, new StubIbanGenerator(IBAN_A)))
+        assertThatThrownBy(() -> new OpenAccountService(null, new StubIbanGenerator(IBAN_A), transactions))
                 .isInstanceOf(NullPointerException.class)
                 .hasMessageContaining("accountRepository");
-        assertThatThrownBy(() -> new OpenAccountService(repository, null))
+        assertThatThrownBy(() -> new OpenAccountService(repository, null, transactions))
                 .isInstanceOf(NullPointerException.class)
                 .hasMessageContaining("ibanGenerator");
+        assertThatThrownBy(() -> new OpenAccountService(repository, new StubIbanGenerator(IBAN_A), null))
+                .isInstanceOf(NullPointerException.class)
+                .hasMessageContaining("transactionRunner");
     }
 
     // --- test doubles ---
@@ -160,24 +195,42 @@ class OpenAccountServiceTest {
         }
     }
 
-    /** Records saved accounts; {@code assignedIbans} simulates IBANs owned by pre-existing accounts. */
+    /**
+     * Records saved accounts; {@code assignedIbans} simulates IBANs owned by pre-existing accounts.
+     * Counts calls made while no transaction is active.
+     */
     private static final class FakeAccountRepository implements AccountRepository {
         private final List<Account> saved = new ArrayList<>();
         private final Set<Iban> assignedIbans = new HashSet<>();
+        private final RecordingTransactionRunner transactions;
+        private int callsOutsideTransaction;
+
+        FakeAccountRepository(RecordingTransactionRunner transactions) {
+            this.transactions = transactions;
+        }
+
+        private void recordCall() {
+            if (!transactions.isActive()) {
+                callsOutsideTransaction++;
+            }
+        }
 
         @Override
         public void save(Account account) {
+            recordCall();
             saved.add(account);
             assignedIbans.add(account.iban());
         }
 
         @Override
         public boolean existsByIban(Iban iban) {
+            recordCall();
             return assignedIbans.contains(iban);
         }
 
         @Override
         public Optional<Account> findById(UUID id) {
+            recordCall();
             return saved.stream().filter(account -> account.id().equals(id)).findFirst();
         }
     }

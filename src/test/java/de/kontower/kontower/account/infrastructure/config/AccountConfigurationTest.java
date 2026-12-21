@@ -6,10 +6,12 @@ import de.kontower.kontower.account.application.AccountRepository;
 import de.kontower.kontower.account.application.GetAccountService;
 import de.kontower.kontower.account.application.IbanGenerator;
 import de.kontower.kontower.account.application.OpenAccountService;
+import de.kontower.kontower.account.application.TransactionRunner;
 import de.kontower.kontower.account.domain.Account;
 import de.kontower.kontower.account.infrastructure.iban.AccountNumberSequence;
 import de.kontower.kontower.account.infrastructure.iban.InMemoryAccountNumberSequence;
 import de.kontower.kontower.account.infrastructure.iban.KontoWerkIbanGenerator;
+import de.kontower.kontower.account.infrastructure.persistence.DirectTransactionRunner;
 import de.kontower.kontower.account.infrastructure.persistence.InMemoryAccountRepository;
 import de.kontower.kontower.account.infrastructure.persistence.JpaAccountRepositoryAdapter;
 import jakarta.persistence.EntityManagerFactory;
@@ -35,6 +37,7 @@ class AccountConfigurationTest {
     void wiresExactlyOneBeanPerAccountComponent() {
         assertThat(context.getBeansOfType(AccountRepository.class)).hasSize(1);
         assertThat(context.getBeansOfType(AccountNumberSequence.class)).hasSize(1);
+        assertThat(context.getBeansOfType(TransactionRunner.class)).hasSize(1);
         assertThat(context.getBeansOfType(IbanGenerator.class)).hasSize(1);
         assertThat(context.getBeansOfType(OpenAccountService.class)).hasSize(1);
         assertThat(context.getBeansOfType(GetAccountService.class)).hasSize(1);
@@ -45,6 +48,7 @@ class AccountConfigurationTest {
         assertThat(context.getBean(IbanGenerator.class)).isInstanceOf(KontoWerkIbanGenerator.class);
         assertThat(context.getBean(AccountRepository.class)).isInstanceOf(InMemoryAccountRepository.class);
         assertThat(context.getBean(AccountNumberSequence.class)).isInstanceOf(InMemoryAccountNumberSequence.class);
+        assertThat(context.getBean(TransactionRunner.class)).isInstanceOf(DirectTransactionRunner.class);
     }
 
     @Test

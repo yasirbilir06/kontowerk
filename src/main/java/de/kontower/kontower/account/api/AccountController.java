@@ -3,6 +3,7 @@ package de.kontower.kontower.account.api;
 import de.kontower.kontower.account.api.request.OpenAccountRequest;
 import de.kontower.kontower.account.api.response.AccountResponse;
 import de.kontower.kontower.account.application.AccountNotFoundException;
+import de.kontower.kontower.account.application.ConcurrencyConflictException;
 import de.kontower.kontower.account.application.GetAccountService;
 import de.kontower.kontower.account.application.OpenAccountService;
 import de.kontower.kontower.account.domain.Account;
@@ -51,5 +52,12 @@ public class AccountController {
     ProblemDetail handleAccountNotFound(AccountNotFoundException exception) {
         return ProblemDetail.forStatusAndDetail(
                 HttpStatus.NOT_FOUND, "Account " + exception.accountId() + " was not found");
+    }
+
+    /** Maps a conflict with a concurrent request to a 409 problem detail; nothing was stored. */
+    @ExceptionHandler(ConcurrencyConflictException.class)
+    ProblemDetail handleConcurrencyConflict() {
+        return ProblemDetail.forStatusAndDetail(
+                HttpStatus.CONFLICT, "The account was changed by another request. Please retry.");
     }
 }

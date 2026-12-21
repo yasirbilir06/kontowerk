@@ -10,6 +10,7 @@ import de.kontower.kontower.account.domain.Money;
 import de.kontower.kontower.account.infrastructure.iban.BankNumberingPolicy;
 import de.kontower.kontower.account.infrastructure.iban.InMemoryAccountNumberSequence;
 import de.kontower.kontower.account.infrastructure.iban.KontoWerkIbanGenerator;
+import de.kontower.kontower.account.infrastructure.persistence.DirectTransactionRunner;
 import de.kontower.kontower.account.infrastructure.persistence.InMemoryAccountRepository;
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -32,7 +33,8 @@ class OpenAccountWithKontoWerkIbanGeneratorTest {
             repository,
             new KontoWerkIbanGenerator(
                     new InMemoryAccountNumberSequence(),
-                    new BankNumberingPolicy("10020030", "001")));
+                    new BankNumberingPolicy("10020030", "001")),
+            new DirectTransactionRunner());
 
     private static String accountNumberOf(Account account) {
         return account.iban().value().substring(12);

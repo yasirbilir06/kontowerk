@@ -11,6 +11,9 @@ import java.util.UUID;
 
 /**
  * Use case: open a new EUR account for a customer with a system-generated IBAN.
+ * <p>
+ * The whole use case (IBAN allocation, the uniqueness check and the save) runs in one
+ * read-write transaction of the {@link TransactionRunner}: if the save fails, nothing is stored.
  */
 public class OpenAccountService {
 
@@ -21,10 +24,13 @@ public class OpenAccountService {
 
     private final AccountRepository accountRepository;
     private final IbanGenerator ibanGenerator;
+    private final TransactionRunner transactionRunner;
 
-    public OpenAccountService(AccountRepository accountRepository, IbanGenerator ibanGenerator) {
+    public OpenAccountService(AccountRepository accountRepository, IbanGenerator ibanGenerator,
+            TransactionRunner transactionRunner) {
         this.accountRepository = Objects.requireNonNull(accountRepository, "accountRepository must not be null");
         this.ibanGenerator = Objects.requireNonNull(ibanGenerator, "ibanGenerator must not be null");
+        this.transactionRunner = Objects.requireNonNull(transactionRunner, "transactionRunner must not be null");
     }
 
     /**
@@ -37,15 +43,17 @@ public class OpenAccountService {
     public Account openAccount(UUID customerId) {
         Objects.requireNonNull(customerId, "customerId must not be null");
 
-        Account account = new Account(
-                UUID.randomUUID(),
-                customerId,
-                nextUnassignedIban(),
-                Money.of(BigDecimal.ZERO, ACCOUNT_CURRENCY),
-                AccountStatus.ACTIVE);
+        return transactionRunner.inTransaction(() -> {
+            Account account = new Account(
+                    UUID.randomUUID(),
+                    customerId,
+                    nextUnassignedIban(),
+                    Money.of(BigDecimal.ZERO, ACCOUNT_CURRENCY),
+                    AccountStatus.ACTIVE);
 
-        accountRepository.save(account);
-        return account;
+            accountRepository.save(account);
+            return account;
+        });
     }
 
     private Iban nextUnassignedIban() {
